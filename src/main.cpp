@@ -31,6 +31,8 @@
 #include "../include/services/MqttService.h"
 #include "../include/services/BuzzerService.h"
 #include "../include/services/CommandRouter.h"
+#include "../include/services/ButtonService.h"
+#include "../include/services/JsonService.h"
 #include "../include/tasks/StatusLedTask.h"
 
 SystemStateService stateService(
@@ -52,9 +54,9 @@ DisplayService displayService;
 OledOutput oledOutput(displayService);
 
 WifiService wifiService(
-    WIFI_SSID,
-    WIFI_PASSWORD,
-    WIFI_RECONNECT_INTERVAL_MS);
+    WIFI_AP_NAME,
+    WIFI_AP_PASSWORD,
+    WIFI_AP_TIMEOUT_SEC);
 
 BuzzerService buzzerService(
     BUZZER_PIN,
@@ -62,9 +64,15 @@ BuzzerService buzzerService(
 
 CommandRouter commandRouter(buzzerService);
 
+ButtonService buttonService(
+    BUTTON_PIN,
+    BUTTON_DEBOUNCE_MS,
+    BUTTON_WINDOW_MS);
+
 MqttService mqttService(
     wifiService,
     commandRouter,
+    displayService,
     MQTT_HOST,
     MQTT_PORT,
     MQTT_CLIENT_ID,
@@ -73,6 +81,8 @@ MqttService mqttService(
     MQTT_TOPIC_OBSERVATIONS,
     MQTT_TOPIC_COMMANDS,
     MQTT_TOPIC_ACKS,
+    MQTT_TOPIC_BUTTON,
+    MQTT_TOPIC_DISPLAY_MESSAGE,
     MQTT_RECONNECT_INTERVAL_MS);
 
 MqttOutput mqttOutput(mqttService, stateService);
@@ -92,11 +102,12 @@ void setup()
 
     wifiService.begin();
     buzzerService.begin();
+    buttonService.begin();
     mqttService.begin();
     app.begin();
     statusLed.begin();
 
-    Serial.println("Ariane - Station DHT22 MQTT");
+    Serial.println("Ariane démarrée !");
 }
 
 void loop()
@@ -104,6 +115,19 @@ void loop()
     wifiService.update();
     mqttService.update();
     buzzerService.update();
+    buttonService.update();
+
+    if (buttonService.hasResult())
+    {
+        ButtonData data = buttonService.consumeResult();
+        String json = JsonService::buttonToJson(data);
+        if (mqttService.publishButton(json))
+        {
+            Serial.print("[MQTT] Bouton publie : ");
+            Serial.println(json);
+        }
+    }
+
     app.update();
     statusLed.update();
 }

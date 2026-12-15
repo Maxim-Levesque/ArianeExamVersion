@@ -5,6 +5,7 @@ MqttService *MqttService::instance = nullptr;
 
 MqttService::MqttService(WifiService &wifi,
                          CommandRouter &router,
+                         DisplayService &displayService,
                          const char *host,
                          int port,
                          const char *clientId,
@@ -13,9 +14,12 @@ MqttService::MqttService(WifiService &wifi,
                          const char *topicObservations,
                          const char *topicCommands,
                          const char *topicAcks,
+                         const char *topicButton,
+                         const char *topicDisplayMessage,
                          unsigned long reconnectIntervalMs)
     : wifi(wifi),
       router(router),
+      displayService(displayService),
       host(host),
       port(port),
       clientId(clientId),
@@ -24,6 +28,8 @@ MqttService::MqttService(WifiService &wifi,
       topicObservations(topicObservations),
       topicCommands(topicCommands),
       topicAcks(topicAcks),
+      topicButton(topicButton),
+      topicDisplayMessage(topicDisplayMessage),
       reconnectIntervalMs(reconnectIntervalMs),
       lastAttemptMs(0),
       client(wifiClient)
@@ -36,6 +42,8 @@ void MqttService::begin()
     client.setServer(host, port);
     client.setCallback(callbackTrampoline);
     client.setBufferSize(512);
+    client.setKeepAlive(60);
+    client.setSocketTimeout(10);
 }
 
 void MqttService::update()
@@ -60,14 +68,20 @@ void MqttService::update()
 
 void MqttService::reconnect()
 {
-    Serial.println("[MQTT] Tentative de connexion...");
+    wifiClient.stop();
 
-    if (client.connect(clientId, username, password))
+    String id = String(clientId) + "-" + WiFi.macAddress();
+
+    Serial.print("[MQTT] Connexion a ");
+    Serial.print(host);
+    Serial.print(":");
+    Serial.println(port);
+
+    if (client.connect(id.c_str(), username, password))
     {
         Serial.println("[MQTT] Connecte au broker.");
         client.subscribe(topicCommands);
-        Serial.print("[MQTT] Abonne a : ");
-        Serial.println(topicCommands);
+        client.subscribe(topicDisplayMessage);
     }
     else
     {
@@ -99,6 +113,15 @@ bool MqttService::publishAck(const String &json)
     return client.publish(topicAcks, json.c_str());
 }
 
+bool MqttService::publishButton(const String &json)
+{
+    if (!client.connected())
+    {
+        return false;
+    }
+    return client.publish(topicButton, json.c_str());
+}
+
 void MqttService::callbackTrampoline(char *topic, byte *payload, unsigned int length)
 {
     if (instance != nullptr)
@@ -113,6 +136,27 @@ void MqttService::onMessage(char *topic, byte *payload, unsigned int length)
     for (unsigned int i = 0; i < length; i++)
     {
         message += (char)payload[i];
+    }
+
+    String topicStr(topic);
+
+    if (topicStr == topicDisplayMessage)
+    {
+        Serial.print("[MQTT] Message OLED recu : ");
+        Serial.println(message);
+
+        String validatedMessage;
+        if (JsonService::parseDisplayMessage(message, validatedMessage))
+        {
+            displayService.showRemoteMessage(validatedMessage);
+            Serial.print("[OLED] Message valide affiche : ");
+            Serial.println(validatedMessage);
+        }
+        else
+        {
+            Serial.println("[MQTT] Message OLED invalide ignore (dernier etat conserve).");
+        }
+        return;
     }
 
     Serial.print("[MQTT] Commande recue : ");
