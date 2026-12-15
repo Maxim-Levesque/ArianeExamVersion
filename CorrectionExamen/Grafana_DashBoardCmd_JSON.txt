@@ -1,0 +1,134 @@
+{
+  "kind": "Panel",
+  "spec": {
+    "id": 8,
+    "title": "Message OLED (retour)",
+    "description": "Court message texte envoyé via Node-RED en MQTT sur ariane/cgrdl/station01/oled/message (JSON message).",
+    "links": [],
+    "data": {
+      "kind": "QueryGroup",
+      "spec": {
+        "queries": [
+          {
+            "kind": "PanelQuery",
+            "spec": {
+              "query": {
+                "kind": "DataQuery",
+                "version": "v0",
+                "group": "",
+                "spec": {}
+              },
+              "refId": "A",
+              "hidden": false
+            }
+          }
+        ],
+        "transformations": [],
+        "queryOptions": {}
+      }
+    },
+    "vizConfig": {
+      "kind": "VizConfig",
+      "group": "volkovlabs-form-panel",
+      "version": "6.3.6",
+      "spec": {
+        "options": {
+          "layout": {
+            "variant": "single",
+            "padding": 10,
+            "orientation": "horizontal",
+            "sectionVariant": "default"
+          },
+          "elementValueChanged": "context.panel.enableSubmit();",
+          "sync": true,
+          "initial": {
+            "method": "GET",
+            "contentType": "application/json",
+            "code": "console.log(context.panel.data, context.panel.response, context.panel.initial, context.panel.elements);\n\nreturn;\n\n/**\n * Data Source\n * Requires form elements to be defined\n */\nconst dataQuery = context.utils.toDataQueryResponse(context.panel.response);\nconsole.log(dataQuery);",
+            "getPayload": "return {}",
+            "payload": {},
+            "highlight": false,
+            "highlightColor": "red",
+            "url": "https://node-red.maximlevesque.com/ariane/etat"
+          },
+          "updateEnabled": "manual",
+          "update": {
+            "method": "POST",
+            "contentType": "application/json",
+            "code": "if (context.panel.response) {\n  context.grafana.notifySuccess(['Update', 'Values updated successfully.']);\n  context.grafana.refresh();\n} else {\n  context.grafana.notifyError(['Update', 'An error occurred updating values.']);\n}",
+            "payloadMode": "all",
+            "getPayload": "const payload = {};\ncontext.panel.elements.forEach((element) => {\n  if (!element.value) {\n    return;\n  }\n  payload[element.id] = element.value;\n})\nreturn payload;",
+            "payload": {},
+            "confirm": false,
+            "url": "https://node-red.maximlevesque.com/ariane/oled"
+          },
+          "confirmModal": {
+            "title": "Confirm update request",
+            "elementDisplayMode": "modified",
+            "body": "Please confirm to update changed values",
+            "columns": {
+              "include": [
+                "name",
+                "oldValue",
+                "newValue"
+              ],
+              "name": "Label",
+              "oldValue": "Old Value",
+              "newValue": "New Value"
+            },
+            "confirm": "Confirm",
+            "cancel": "Cancel"
+          },
+          "buttonGroup": {
+            "orientation": "center",
+            "size": "md"
+          },
+          "submit": {
+            "variant": "primary",
+            "foregroundColor": "yellow",
+            "backgroundColor": "purple",
+            "icon": "cloud-upload",
+            "text": "Submit"
+          },
+          "reset": {
+            "variant": "hidden",
+            "foregroundColor": "yellow",
+            "backgroundColor": "purple",
+            "icon": "process",
+            "text": "Reset"
+          },
+          "resetAction": {
+            "mode": "initial",
+            "code": "if (context.panel.response) {\n  context.grafana.notifySuccess(['Update', 'Values updated successfully.']);\n  context.grafana.refresh();\n} else {\n  context.grafana.notifyError(['Update', 'An error occurred updating values.']);\n}",
+            "confirm": false,
+            "getPayload": "return {}",
+            "payload": {}
+          },
+          "saveDefault": {
+            "variant": "hidden",
+            "icon": "save",
+            "text": "Save Default"
+          },
+          "elements": [
+            {
+              "hidden": false,
+              "id": "message",
+              "labelWidth": 25,
+              "section": "",
+              "title": "Message OLED",
+              "tooltip": "",
+              "type": "string",
+              "uid": "99e6c404-8265-4f66-ad21-3f27bb33d2b1",
+              "unit": "",
+              "value": ""
+            }
+          ]
+        },
+        "fieldConfig": {
+          "defaults": {},
+          "overrides": []
+        }
+      }
+    }
+  }
+}
