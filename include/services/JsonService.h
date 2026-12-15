@@ -3,9 +3,8 @@
 #include <Arduino.h>
 #include "../models/SensorData.h"
 #include "../models/CommandResult.h"
+#include "../models/ButtonData.h"
 
-// Conversion JSON des observations, des commandes et des ACK
-// (iterations 7 et 10).
 class JsonService
 {
 public:
@@ -15,6 +14,8 @@ public:
 
     // ACK : {"command":"buzzer","success":true,"message":"...","timestamp":123456}
     static String ackToJson(const CommandResult &result);
+    
+    static String buttonToJson(const ButtonData &data);
 
     // Lit une commande. Retourne false si le JSON est invalide.
     // hasDuration indique si le champ duration est present.
@@ -22,4 +23,7 @@ public:
                              String &command,
                              bool &hasDuration,
                              long &duration);
+
+    // Valide un message destine a l'OLED : JSON valide, champ "message" string non vide.
+    static bool parseDisplayMessage(const String &payload, String &outMessage);
 };

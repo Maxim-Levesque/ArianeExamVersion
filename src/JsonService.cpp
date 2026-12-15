@@ -1,5 +1,6 @@
 #include "../include/services/JsonService.h"
 #include <ArduinoJson.h>
+#include <math.h>
 
 String JsonService::observationToJson(const SensorData &data, const String &stateName)
 {
@@ -81,5 +82,46 @@ bool JsonService::parseCommand(const String &payload,
         }
     }
 
+    return true;
+}
+
+String JsonService::buttonToJson(const ButtonData &data)
+{
+    JsonDocument doc;
+
+    doc["count"] = data.count;
+    doc["window_ms"] = data.windowMs;
+    doc["rate_per_sec"] = roundf(data.ratePerSec * 100.0f) / 100.0f;
+    doc["uptime_ms"] = data.uptimeMs;
+
+    String json;
+    serializeJson(doc, json);
+    return json;
+}
+
+bool JsonService::parseDisplayMessage(const String &payload, String &outMessage)
+{
+    JsonDocument doc;
+    DeserializationError error = deserializeJson(doc, payload);
+
+    if (error)
+    {
+        return false;
+    }
+
+    if (!doc["message"].is<const char *>())
+    {
+        return false;
+    }
+
+    String candidate = doc["message"].as<String>();
+    candidate.trim();
+
+    if (candidate.length() == 0)
+    {
+        return false;
+    }
+
+    outMessage = candidate;
     return true;
 }
