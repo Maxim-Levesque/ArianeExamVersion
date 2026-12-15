@@ -2,17 +2,23 @@
 
 #include <Arduino.h>
 
-// Connexion Wi-Fi non bloquante avec reconnexion periodique (iteration 7).
+// Connexion Wi-Fi via portail captif WiFiManager.
 class WifiService
 {
 private:
-    const char *ssid;
-    const char *password;
-    unsigned long reconnectIntervalMs;
-    unsigned long lastAttemptMs;
+    const char *apName;
+    const char *apPassword;
+    unsigned long apTimeoutSec;
+    int skipButtonPin;
+    bool connected;
+    unsigned long bootPressStartMs;
 
 public:
-    WifiService(const char *ssid, const char *password, unsigned long reconnectIntervalMs);
+    WifiService(
+        const char *apName = "Ariane-Config",
+        const char *apPassword = nullptr,
+        unsigned long apTimeoutSec = 60,
+        int skipButtonPin = -1);
 
     void begin();
     void update();
